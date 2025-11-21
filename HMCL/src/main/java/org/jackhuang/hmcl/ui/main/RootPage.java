@@ -25,9 +25,7 @@ import org.jackhuang.hmcl.event.RefreshedVersionsEvent;
 import org.jackhuang.hmcl.game.HMCLGameRepository;
 import org.jackhuang.hmcl.game.ModpackHelper;
 import org.jackhuang.hmcl.game.Version;
-import org.jackhuang.hmcl.setting.Accounts;
-import org.jackhuang.hmcl.setting.Profile;
-import org.jackhuang.hmcl.setting.Profiles;
+import org.jackhuang.hmcl.setting.*;
 import org.jackhuang.hmcl.task.Schedulers;
 import org.jackhuang.hmcl.task.Task;
 import org.jackhuang.hmcl.terracotta.TerracottaMetadata;
@@ -79,7 +77,11 @@ public class RootPage extends DecoratorAnimatedPage implements DecoratorPage {
             onRefreshedVersions(Profiles.selectedProfileProperty().get().getRepository());
 
         getStyleClass().remove("gray-background");
-        getLeft().getStyleClass().add("gray-background");
+        if (ConfigHolder.config().getBackgroundImageType() != EnumBackgroundImage.ACRYLIC) {
+            getLeft().getStyleClass().add("gray-background");
+        } else {
+            getLeft().getStyleClass().add("acrylic-background");
+        }
     }
 
     @Override

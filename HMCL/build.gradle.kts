@@ -131,6 +131,7 @@ val addOpens = listOf(
     "javafx.graphics/javafx.css",
     "javafx.graphics/com.sun.javafx.stage",
     "javafx.graphics/com.sun.prism",
+    "javafx.graphics/com.sun.glass.ui",
     "javafx.controls/com.sun.javafx.scene.control",
     "javafx.controls/com.sun.javafx.scene.control.behavior",
     "javafx.controls/javafx.scene.control.skin",

@@ -62,6 +62,26 @@ public interface WinTypes {
         }
     }
 
+
+    final class MARGIN extends Structure implements Structure.ByReference {
+        public int cxLeftWidth;
+        public int cxRightWidth;
+        public int cyTopHeight;
+        public int cyBottomHeight;
+
+        public MARGIN(int cxLeftWidth, int cxRightWidth, int cyTopHeight, int cyBottomHeight) {
+            this.cxLeftWidth = cxLeftWidth;
+            this.cxRightWidth = cxRightWidth;
+            this.cyTopHeight = cyTopHeight;
+            this.cyBottomHeight = cyBottomHeight;
+        }
+
+        @Override
+        protected List<String> getFieldOrder() {
+            return Arrays.asList("cxLeftWidth", "cxRightWidth", "cyTopHeight", "cyBottomHeight");
+        }
+    }
+
     /**
      * @see <a href="https://learn.microsoft.com/windows/win32/api/sysinfoapi/ns-sysinfoapi-memorystatusex">MEMORYSTATUSEX structure</a>
      */

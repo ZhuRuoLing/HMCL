@@ -19,6 +19,8 @@ package org.jackhuang.hmcl.ui.decorator;
 
 import com.jfoenix.controls.JFXDialog;
 import com.jfoenix.controls.JFXSnackbar;
+import com.sun.glass.ui.Window;
+import com.sun.jna.Memory;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -60,6 +62,9 @@ import org.jackhuang.hmcl.ui.wizard.Refreshable;
 import org.jackhuang.hmcl.ui.wizard.WizardProvider;
 import org.jackhuang.hmcl.util.Lang;
 import org.jackhuang.hmcl.util.platform.OperatingSystem;
+import org.jackhuang.hmcl.util.platform.windows.DwmApi;
+import org.jackhuang.hmcl.util.platform.windows.Kernel32;
+import org.jackhuang.hmcl.util.platform.windows.WinTypes;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -215,6 +220,14 @@ public class DecoratorController {
         EnumBackgroundImage imageType = config().getBackgroundImageType();
         if (imageType == null)
             imageType = EnumBackgroundImage.DEFAULT;
+        config().backgroundImageTypeProperty().addListener((value, old, now) -> {
+            if (now != EnumBackgroundImage.ACRYLIC && old == EnumBackgroundImage.ACRYLIC) {
+                tryTeardownAcrylicBackground();
+            }
+            if (now == EnumBackgroundImage.ACRYLIC) {
+                trySetupAcrylicBackground();
+            }
+        });
 
         Image image = null;
         switch (imageType) {
@@ -242,6 +255,9 @@ public class DecoratorController {
                 break;
             case TRANSLUCENT: // Deprecated
                 return new Background(new BackgroundFill(new Color(1, 1, 1, 0.5), CornerRadii.EMPTY, Insets.EMPTY));
+            case ACRYLIC:
+                trySetupAcrylicBackground();
+                return new Background(new BackgroundFill(new Color(1, 1, 1, 0.01), CornerRadii.EMPTY, Insets.EMPTY));
             case PAINT:
                 Paint paint = config().getBackgroundPaint();
                 double opacity = Lang.clamp(0, config().getBackgroundImageOpacity(), 100) / 100.;
@@ -294,6 +310,69 @@ public class DecoratorController {
                     new BackgroundSize(800, 480, false, false, true, true)
             ));
         }
+    }
+
+    private void tryTeardownAcrylicBackground() {
+        long hwnd = Window.getWindows().get(0).getNativeWindow();
+        LOG.info("HWND = " + hwnd);
+        if (OperatingSystem.CURRENT_OS == OperatingSystem.WINDOWS) {
+            WinTypes.OSVERSIONINFOEXW version = new WinTypes.OSVERSIONINFOEXW();
+            Kernel32.INSTANCE.GetVersionExW(version);
+            LOG.info("version = " + version.dwBuildNumber);
+            if (version.dwBuildNumber < 22621) return;
+            try (Memory memory = new Memory(4)) {
+                memory.setInt(0, DwmApi.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_AUTO.ordinal());
+                long hresult = DwmApi.INSTANCE.DwmSetWindowAttribute(
+                        hwnd,
+                        DwmApi.DWMWA_SYSTEMBACKDROP_TYPE,
+                        memory,
+                        4
+                );
+                LOG.info("result = " + hresult);
+                memory.setInt(0, DwmApi.DWM_WINDOW_CORNER_PREFERENCE_ENUM.DWMWCP_DEFAULT.ordinal());
+                hresult = DwmApi.INSTANCE.DwmSetWindowAttribute(
+                        hwnd,
+                        DwmApi.DWM_WINDOW_CORNER_PREFERENCE,
+                        memory,
+                        4
+                );
+                LOG.info("result = " + hresult);
+            }
+
+        }
+    }
+
+    private void trySetupAcrylicBackground() {
+        decorator.getPrimaryStage().showingProperty().addListener((obs, wasShowing, isNowShowing) -> {
+            if (Window.getWindows().isEmpty()) return;
+            long hwnd = Window.getWindows().get(0).getNativeWindow();
+            LOG.info("HWND = " + hwnd);
+            if (OperatingSystem.CURRENT_OS == OperatingSystem.WINDOWS) {
+                WinTypes.OSVERSIONINFOEXW version = new WinTypes.OSVERSIONINFOEXW();
+                Kernel32.INSTANCE.GetVersionExW(version);
+                LOG.info("version = " + version.dwBuildNumber);
+                if (version.dwBuildNumber < 22621) return;
+                try (Memory memory = new Memory(4)) {
+                    memory.setInt(0, DwmApi.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_TRANSIENTWINDOW.ordinal());
+                    long hresult = DwmApi.INSTANCE.DwmSetWindowAttribute(
+                            hwnd,
+                            DwmApi.DWMWA_SYSTEMBACKDROP_TYPE,
+                            memory,
+                            4
+                    );
+                    LOG.info("result = " + hresult);
+                    memory.setInt(0, DwmApi.DWM_WINDOW_CORNER_PREFERENCE_ENUM.DWMWCP_ROUND.ordinal());
+                    hresult = DwmApi.INSTANCE.DwmSetWindowAttribute(
+                            hwnd,
+                            DwmApi.DWM_WINDOW_CORNER_PREFERENCE,
+                            memory,
+                            4
+                    );
+                    LOG.info("result = " + hresult);
+                }
+
+            }
+        });
     }
 
     /**

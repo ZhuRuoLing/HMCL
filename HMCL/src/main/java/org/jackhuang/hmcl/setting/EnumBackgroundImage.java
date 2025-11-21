@@ -23,5 +23,6 @@ public enum EnumBackgroundImage {
     CLASSIC,
     NETWORK,
     TRANSLUCENT, // Deprecated
-    PAINT
+    PAINT,
+    ACRYLIC
 }

@@ -45,6 +45,8 @@ import javafx.stage.Stage;
 
 import javafx.util.Duration;
 import org.jackhuang.hmcl.Metadata;
+import org.jackhuang.hmcl.setting.ConfigHolder;
+import org.jackhuang.hmcl.setting.EnumBackgroundImage;
 import org.jackhuang.hmcl.setting.Theme;
 import org.jackhuang.hmcl.ui.FXUtils;
 import org.jackhuang.hmcl.ui.SVG;
@@ -78,11 +80,25 @@ public class DecoratorSkin extends SkinBase<Decorator> {
 
         Decorator skinnable = getSkinnable();
         root = new StackPane();
-        root.getStyleClass().add("window");
+        ConfigHolder.config().backgroundImageTypeProperty().addListener((v, old, now) -> {
+            if (now == EnumBackgroundImage.ACRYLIC) {
+                root.getStyleClass().remove("window");
+                root.getStyleClass().add(".window-acrylic");
+            } else {
+                root.getStyleClass().add("window");
+                root.getStyleClass().remove(".window-acrylic");
+            }
+        });
 
         StackPane shadowContainer = new StackPane();
         shadowContainer.getStyleClass().add("body");
-        shadowContainer.setEffect(new DropShadow(BlurType.ONE_PASS_BOX, Color.rgb(0, 0, 0, 0.4), 10, 0.3, 0.0, 0.0));
+        shadowContainer.effectProperty().bind(
+                ConfigHolder.config().backgroundImageTypeProperty().map(it ->
+                        it == EnumBackgroundImage.ACRYLIC
+                                ? null
+                                : new DropShadow(BlurType.ONE_PASS_BOX, Color.rgb(0, 0, 0, 0.4), 10, 0.3, 0.0, 0.0)
+                )
+        );
 
         parent = new StackPane();
         Rectangle clip = new Rectangle();
